@@ -203,7 +203,8 @@ export function createPanel(doc, { version, onClose = () => {} }) {
       minutesRow.append(minutesLabel, minutes);
       const minutesError = el('p', 'error');
       minutesError.setAttribute('role', 'alert');
-      parts.push(reminderRow, minutesRow, minutesError);
+      const reminderNote = el('p', 'muted', 'Works in iPhone Calendar and the Outlook phone app. Classic Outlook on Windows ignores these reminders.');
+      parts.push(reminderRow, minutesRow, minutesError, reminderNote);
 
       // Weeks to export
       parts.push(el('h3', '', 'Weeks to export'));
