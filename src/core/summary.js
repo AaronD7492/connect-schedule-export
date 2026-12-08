@@ -53,21 +53,28 @@ export function previewLine(activity, renames) {
  * @param {ReturnType<import('./registry.js').createRegistry>} registry
  * @param {{ remindersOn: boolean, reminderMinutes: number, renames: Record<string,string>,
  *           excludedNames: string[], scope: 'all' | 'current' }} settings
- * @param {{ persisted?: boolean, readAllWeeks?: boolean, now?: Date }} [context]
+ * @param {{ persisted?: boolean, readAllWeeks?: boolean, now?: Date, scheduleUrl?: string }} [context]
+ *   scheduleUrl: the agent's own schedule page, read at run time, put in the update reminder.
  *   readAllWeeks: false when only the current week was read (scope was "current" at the start).
  */
 export function summarizeExport(result, registry, settings, context = {}) {
-  const { persisted = true, readAllWeeks = true, now = new Date() } = context;
+  const { persisted = true, readAllWeeks = true, now = new Date(), scheduleUrl = '' } = context;
   const currentOnly = settings.scope === 'current';
   const weeks = currentOnly ? result.weeks.slice(0, 1) : result.weeks;
 
   const plan = prepareExport(weeks, registry);
   if (plan.layoutChanged) return { status: 'layout-changed', message: MESSAGES.layoutChanged };
 
-  const { text, eventCount } = buildCalendar(plan.kept, { ...settings, now });
   const excluded = new Set(settings.excludedNames.map((n) => n.trim().toLowerCase()));
   const exported = plan.kept.filter((a) => !excluded.has(a.name.trim().toLowerCase()));
-  if (eventCount === 0 || exported.length === 0) return { status: 'nothing', message: MESSAGES.nothingToExport };
+  if (exported.length === 0) return { status: 'nothing', message: MESSAGES.nothingToExport };
+
+  const lastDay = exported[exported.length - 1].endLocal;
+  const updateReminder = settings.updateReminderOn
+    ? { date: lastDay, alertDays: settings.updateReminderDays, url: scheduleUrl, label: shortDate(lastDay) }
+    : null;
+  const { text, eventCount } = buildCalendar(plan.kept, { ...settings, now, updateReminder });
+  if (eventCount === 0) return { status: 'nothing', message: MESSAGES.nothingToExport };
 
   const notes = [];
   if (!currentOnly) {
@@ -89,6 +96,11 @@ export function summarizeExport(result, registry, settings, context = {}) {
   const lines = [`${shortDate(first)} to ${shortDate(last)}, ${last.year}`, `${plural(eventCount, 'event')} ready`];
   if (settings.remindersOn) lines.push(`Reminders ${settings.reminderMinutes} min before`);
   if (left.length) lines.push(`Left out by you: ${left.join(', ')}`);
+  if (updateReminder) {
+    const days = settings.updateReminderDays;
+    const when = days === 0 ? 'alert that morning' : `alert ${plural(days, 'day')} before`;
+    lines.push(`Update reminder on ${shortDate(lastDay)} (${when})`);
+  }
 
   return {
     status: 'ready',

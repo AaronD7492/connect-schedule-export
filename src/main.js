@@ -46,6 +46,8 @@ export async function run(doc = document) {
     }
 
     let { settings, persisted } = loadSettings();
+    // The agent's own schedule page, for the update reminder. Read at run time; never stored in the code.
+    const scheduleUrl = /^https?:$/.test(view.location?.protocol ?? '') ? `${view.location.origin}${view.location.pathname}` : '';
     const baseRegistry = createRegistry();
     // The agent can count extra types found on their schedule (e.g. Training) as work.
     const registryFor = (s) => baseRegistry.extend(s.extraWorkTypes.map((name) => ({ name })));
@@ -87,7 +89,7 @@ export async function run(doc = document) {
       });
 
     function showSummary() {
-      const summary = summarizeExport(result, registryFor(settings), settings, { persisted, readAllWeeks });
+      const summary = summarizeExport(result, registryFor(settings), settings, { persisted, readAllWeeks, scheduleUrl });
       if (summary.status === 'layout-changed') {
         panel.showMessage("Can't read the schedule", summary.message);
       } else if (summary.status === 'nothing') {

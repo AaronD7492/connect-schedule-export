@@ -20,7 +20,7 @@ test('ready view for the fixture with default settings', () => {
   assert.equal(s.status, 'ready');
   assert.equal(s.eventCount, 17);
   assert.equal(s.heading, 'Done: 3 weeks read');
-  assert.deepEqual(s.lines, ['Sun Nov 15 to Thu Nov 19, 2026', '17 events ready']);
+  assert.deepEqual(s.lines, ['Sun Nov 15 to Thu Nov 19, 2026', '17 events ready', 'Update reminder on Thu Nov 19 (alert 3 days before)']);
   assert.equal(s.filename, 'work-schedule_2026-11-15_to_2026-11-19.ics');
   assert.equal(s.preview[0], 'Sun Nov 15 · On Queue · 6:45 AM to 10:45 AM');
   assert.equal(s.moreCount, 14);
@@ -100,4 +100,31 @@ test('a type the agent counts as work is exported once the registry is extended'
   const withTraining = summarizeExport(result([week]), registry.extend([{ name: 'Training' }]), settings, { now });
   assert.deepEqual(withTraining.skipped, []);
   assert.ok(withTraining.text.includes('SUMMARY:Training'));
+});
+
+test('update reminder: all-day event on the last exported day with an early alert and the page link', () => {
+  const s = summarizeExport(result([fixtureWeek]), registry, defaults, { now, scheduleUrl: 'https://example.my.connect.aws/agent-app-v2/' });
+  const block = s.text.slice(s.text.indexOf('UID:schedule-update-'));
+  assert.ok(block.startsWith('UID:schedule-update-20261119@connect-schedule-export'));
+  assert.match(block, /DTSTART;VALUE=DATE:20261119\r\nDTEND;VALUE=DATE:20261120/);
+  assert.match(block, /SUMMARY:Update your work schedule/);
+  assert.match(block, /TRIGGER:-P2DT15H/); // 9:00 AM, 3 days before
+  assert.match(block, /URL:https:\/\/example\.my\.connect\.aws\/agent-app-v2\//);
+  assert.match(block, /TRANSP:TRANSPARENT/);
+  assert.equal(s.eventCount, 17); // shifts only; the reminder isn't counted
+  assert.equal(s.text.match(/BEGIN:VEVENT/g).length, 18);
+});
+
+test('update reminder follows the last exported shift, after exclusions', () => {
+  // Leave out everything but Meal: the last meal is Thu Nov 19.
+  const settings = normalizeSettings({ excludedNames: ['On Queue', 'On Queue - In Office', 'Project'] });
+  const s = summarizeExport(result([fixtureWeek]), registry, settings, { now });
+  assert.ok(s.text.includes('UID:schedule-update-20261119@'));
+});
+
+test('update reminder off: no extra event, no summary line', () => {
+  const settings = normalizeSettings({ updateReminderOn: false });
+  const s = summarizeExport(result([fixtureWeek]), registry, settings, { now });
+  assert.ok(!s.text.includes('schedule-update-'));
+  assert.ok(!s.lines.some((l) => l.startsWith('Update reminder')));
 });

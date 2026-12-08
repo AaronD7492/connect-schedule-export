@@ -206,6 +206,40 @@ export function createPanel(doc, { version, onClose = () => {} }) {
       const reminderNote = el('p', 'muted', 'Works in iPhone Calendar and the Outlook phone app. Classic Outlook on Windows ignores these reminders.');
       parts.push(reminderRow, minutesRow, minutesError, reminderNote);
 
+      // Update reminder
+      parts.push(el('h3', '', 'Update reminder'));
+      const updateId = uid('update');
+      const updateRow = el('div', 'row');
+      const updateLabel = el('label', '', 'Add an "Update your work schedule" event on the last day');
+      updateLabel.htmlFor = updateId;
+      const updateOn = el('input');
+      updateOn.type = 'checkbox';
+      updateOn.id = updateId;
+      updateOn.setAttribute('role', 'switch');
+      updateOn.checked = settings.updateReminderOn;
+      updateRow.append(updateLabel, updateOn);
+
+      const daysId = uid('days');
+      const daysRow = el('div', 'row');
+      const daysLabel = el('label', 'muted', 'Alert days before (0 = that morning)');
+      daysLabel.htmlFor = daysId;
+      const days = el('input');
+      days.type = 'number';
+      days.id = daysId;
+      days.min = '0';
+      days.max = '14';
+      days.step = '1';
+      days.inputMode = 'numeric';
+      days.value = String(settings.updateReminderDays);
+      days.disabled = !settings.updateReminderOn;
+      updateOn.addEventListener('change', () => {
+        days.disabled = !updateOn.checked;
+      });
+      daysRow.append(daysLabel, days);
+      const daysError = el('p', 'error');
+      daysError.setAttribute('role', 'alert');
+      parts.push(updateRow, daysRow, daysError);
+
       // Weeks to export
       parts.push(el('h3', '', 'Weeks to export'));
       const scopeSet = el('fieldset');
@@ -270,6 +304,13 @@ export function createPanel(doc, { version, onClose = () => {} }) {
             return;
           }
           minutesError.textContent = '';
+          const dayValue = Number(days.value);
+          if (updateOn.checked && (!Number.isInteger(dayValue) || dayValue < 0 || dayValue > 14)) {
+            daysError.textContent = 'Enter whole days from 0 to 14.';
+            days.focus();
+            return;
+          }
+          daysError.textContent = '';
           const renames = {};
           const excludedNames = [];
           const extraWorkTypes = [];
@@ -287,6 +328,8 @@ export function createPanel(doc, { version, onClose = () => {} }) {
             renames,
             excludedNames,
             extraWorkTypes,
+            updateReminderOn: updateOn.checked,
+            updateReminderDays: updateOn.checked ? dayValue : settings.updateReminderDays,
             scope: scopeInputs.find((input) => input.checked)?.value ?? 'all',
           });
         }),

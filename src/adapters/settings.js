@@ -13,9 +13,16 @@ export const DEFAULT_SETTINGS = Object.freeze({
   excludedNames: Object.freeze([]),
   extraWorkTypes: Object.freeze([]),
   scope: 'all',
+  updateReminderOn: true,
+  updateReminderDays: 3,
 });
 
 export const SCOPES = Object.freeze(['all', 'current']);
+
+function validDays(raw) {
+  const n = Math.round(Number(raw));
+  return Number.isFinite(n) && n >= 0 && n <= 14 && raw !== null && raw !== '' ? n : 3;
+}
 
 export function normalizeSettings(raw) {
   const value = raw && typeof raw === 'object' ? raw : {};
@@ -37,6 +44,9 @@ export function normalizeSettings(raw) {
       ? [...new Set(value.extraWorkTypes.filter((n) => typeof n === 'string' && n.trim()).map((n) => n.trim()))]
       : [],
     scope: SCOPES.includes(value.scope) ? value.scope : 'all',
+    // On unless the agent turned it off (settings saved before this option existed get it on).
+    updateReminderOn: value.updateReminderOn !== false,
+    updateReminderDays: validDays(value.updateReminderDays),
   };
 }
 
