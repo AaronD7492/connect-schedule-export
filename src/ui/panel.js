@@ -134,10 +134,10 @@ export function createPanel(doc, { version, onClose = () => {} }) {
     /**
      * @param {{ heading: string, lines: string[], skipped: Array<[string, number]>, notes: string[],
      *           preview: string[], moreCount: number, onDownload: () => void,
-     *           onAddToCalendar?: () => void, onSettings?: () => void }} view
-     * onAddToCalendar is only passed on iPhone/iPad, where it becomes the main button.
+     *           onShare?: () => void, onSettings?: () => void }} view
+     * onShare is only passed on iPhone/iPad, where it becomes the main button.
      */
-    showReady({ heading, lines, skipped, notes, preview, moreCount, onDownload, onAddToCalendar, onSettings }) {
+    showReady({ heading, lines, skipped, notes, preview, moreCount, onDownload, onShare, onSettings }) {
       const parts = [el('p', '', heading), ...lines.map((line) => el('p', 'muted', line))];
       if (skipped.length) {
         const box = el('div', 'box');
@@ -154,8 +154,12 @@ export function createPanel(doc, { version, onClose = () => {} }) {
         if (moreCount > 0) parts.push(el('p', 'muted', `${moreCount} more`));
       }
       const actions = el('div', 'actions');
-      if (onAddToCalendar) {
-        actions.append(button('Add to iPhone Calendar', 'primary', onAddToCalendar), button('Download .ics', 'secondary', onDownload));
+      if (onShare) {
+        actions.append(
+          button('Share file', 'primary', onShare),
+          el('p', 'muted', 'Choose your email app and send the file to yourself. Open the email on this phone, tap the attachment, then Add All.'),
+          button('Download .ics', 'secondary', onDownload),
+        );
       } else {
         actions.append(button('Download .ics', 'primary', onDownload));
       }

@@ -29,20 +29,34 @@ export function isAppleMobile(view = globalThis) {
   return nav.platform === 'MacIntel' && (nav.maxTouchPoints ?? 0) > 1;
 }
 
-/** The calendar file as a data: link, which Safari opens as calendar events instead of a download. */
-export function calendarDataUrl(content) {
-  return `data:${CALENDAR_TYPE},${encodeURIComponent(content)}`;
+function calendarFile(content, filename, view) {
+  return new view.File([content], filename, { type: 'text/calendar' });
+}
+
+/** True if this browser can open the share sheet with a calendar file. */
+export function canShareFile(view = globalThis) {
+  const nav = view.navigator ?? {};
+  if (typeof nav.share !== 'function' || typeof nav.canShare !== 'function' || typeof view.File !== 'function') return false;
+  try {
+    return nav.canShare({ files: [calendarFile('BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n', 'test.ics', view)] });
+  } catch {
+    return false;
+  }
 }
 
 /**
- * iPhone/iPad: open the calendar data directly so Safari shows its
- * "Add All" calendar screen. A downloaded .ics goes to the Files app,
- * which can't add events to Calendar.
- * Opens in a new tab so the schedule page stays where it is.
+ * Opens the share sheet with the calendar file (iPhone/iPad).
+ * Safari only offers "Add All" for calendar files loaded from a web address,
+ * so a downloaded file can't be added from the Files app. Sharing it to an
+ * email app, sending it to yourself and opening the attachment works.
+ * @returns {Promise<'shared' | 'cancelled' | 'failed'>}
  */
-export function openInCalendar(content, { doc = document } = {}) {
+export async function shareFile(content, filename, { doc = document } = {}) {
   const view = doc.defaultView ?? globalThis;
-  const url = calendarDataUrl(content);
-  const opened = view.open(url, '_blank');
-  if (!opened) view.location.href = url; // pop-up blocked: open in this tab instead
+  try {
+    await view.navigator.share({ files: [calendarFile(content, filename, view)], title: 'Work schedule' });
+    return 'shared';
+  } catch (error) {
+    return error?.name === 'AbortError' ? 'cancelled' : 'failed';
+  }
 }

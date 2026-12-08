@@ -1,7 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { JSDOM } from 'jsdom';
-import { isAppleMobile, calendarDataUrl, openInCalendar } from '../src/adapters/download.js';
+import { isAppleMobile, canShareFile, shareFile } from '../src/adapters/download.js';
 
 const nav = (userAgent, platform = '', maxTouchPoints = 0) => ({ navigator: { userAgent, platform, maxTouchPoints } });
 
@@ -13,17 +12,38 @@ test('detects iPhone and iPad, not computers or Android', () => {
   assert.equal(isAppleMobile(nav('Mozilla/5.0 (Linux; Android 15) Chrome/154.0 Mobile', 'Linux armv8l', 5)), false);
 });
 
-test('data link decodes back to the exact file', () => {
-  const text = 'BEGIN:VCALENDAR\r\nSUMMARY:Caf\u00e9, #1 & co\r\nEND:VCALENDAR\r\n';
-  const url = calendarDataUrl(text);
-  assert.ok(url.startsWith('data:text/calendar;charset=utf-8,'));
-  assert.equal(decodeURIComponent(url.slice(url.indexOf(',') + 1)), text);
+/** A fake browser window with a share sheet. */
+function fakeView({ canShare = true, outcome = null } = {}) {
+  const sharedFiles = [];
+  return {
+    sharedFiles,
+    File: class { constructor(parts, name, opts) { this.text = parts.join(''); this.name = name; this.type = opts.type; } },
+    navigator: {
+      canShare: () => canShare,
+      share: async ({ files }) => {
+        if (outcome) throw Object.assign(new Error(outcome), { name: outcome });
+        sharedFiles.push(...files);
+      },
+    },
+  };
+}
+
+test('share is offered only when the browser can share files', () => {
+  assert.equal(canShareFile(fakeView()), true);
+  assert.equal(canShareFile(fakeView({ canShare: false })), false);
+  assert.equal(canShareFile({ navigator: {} }), false);
 });
 
-test('opens a new tab, or this tab if pop-ups are blocked', () => {
-  const dom = new JSDOM('<body></body>', { url: 'https://example.test/' });
-  const opened = [];
-  dom.window.open = (url, target) => (opened.push([url, target]), {});
-  openInCalendar('X', { doc: dom.window.document });
-  assert.deepEqual(opened, [['data:text/calendar;charset=utf-8,X', '_blank']]);
+test('shares the calendar file with its name and type', async () => {
+  const view = fakeView();
+  const result = await shareFile('BEGIN:VCALENDAR', 'work-schedule.ics', { doc: { defaultView: view } });
+  assert.equal(result, 'shared');
+  assert.equal(view.sharedFiles[0].name, 'work-schedule.ics');
+  assert.equal(view.sharedFiles[0].type, 'text/calendar');
+  assert.equal(view.sharedFiles[0].text, 'BEGIN:VCALENDAR');
+});
+
+test('closing the share sheet is not an error', async () => {
+  assert.equal(await shareFile('X', 'a.ics', { doc: { defaultView: fakeView({ outcome: 'AbortError' }) } }), 'cancelled');
+  assert.equal(await shareFile('X', 'a.ics', { doc: { defaultView: fakeView({ outcome: 'NotAllowedError' }) } }), 'failed');
 });

@@ -36,7 +36,9 @@
     <button type="button" data-test="D">Test D</button></div>
 
   <div class="card"><strong>E. Made on the phone, served from this website</strong><span class="muted">The file is made on your phone and handed to Safari at an address on this site, by a script running only on your phone. Nothing is uploaded.</span>
-    <button type="button" data-test="E">Test E</button></div>
+    <button type="button" data-test="E">Test E</button>
+    <button type="button" data-test="E2">Test E2: check without leaving the page</button>
+    <p class="muted" id="e-result"></p></div>
 
   <div class="card"><strong>F. Share sheet</strong><span class="muted">Opens the iPhone share sheet with the file. Note whether Calendar is offered, or Mail for emailing it to yourself.</span>
     <button type="button" data-test="F">Test F</button></div>
@@ -87,15 +89,34 @@
     }
   });
 
+  async function storeGenerated() {
+    const cache = await caches.open('ics-lab');
+    await cache.put(new URL(GENERATED, location.href), new Response(ics, { headers: { 'Content-Type': type } }));
+  }
+  const eResult = document.getElementById('e-result');
+
   const tests = {
     B: () => { location.href = blobUrl(); },
     C: () => { window.open(blobUrl(), '_blank'); },
     D: () => { location.href = dataUrl(); },
     E: async () => {
-      if (!(await swReady) || !navigator.serviceWorker.controller) { status.textContent = 'Test E is not available here.'; return; }
-      const cache = await caches.open('ics-lab');
-      await cache.put(new URL(GENERATED, location.href), new Response(ics, { headers: { 'Content-Type': type } }));
+      if (!(await swReady) || !navigator.serviceWorker.controller) { eResult.textContent = 'Test E is not available: the helper script is not running on this page.'; return; }
+      await storeGenerated();
       location.href = GENERATED;
+    },
+    E2: async () => {
+      const lines = [`Helper script running on this page: ${navigator.serviceWorker && navigator.serviceWorker.controller ? 'yes' : 'no'}`];
+      try {
+        await storeGenerated();
+        lines.push('File stored in the browser: yes');
+        const res = await fetch(GENERATED, { cache: 'no-store' });
+        const body = await res.text();
+        lines.push(`Address answered with: ${res.status} ${res.headers.get('Content-Type') || ''}`);
+        lines.push(`Answered by: ${body.startsWith('BEGIN:VCALENDAR') ? 'the helper script (good)' : body.includes('helper script') ? 'the helper script, but the file was missing' : 'the website (helper script did not answer)'}`);
+      } catch (e) {
+        lines.push(`Error: ${e.name}: ${e.message}`);
+      }
+      eResult.textContent = lines.join(' \u00b7 ');
     },
     F: async () => {
       const file = new File([ics], 'work-schedule.ics', { type: 'text/calendar' });

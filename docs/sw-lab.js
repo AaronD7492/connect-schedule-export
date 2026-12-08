@@ -12,6 +12,6 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     caches.open('ics-lab')
       .then((cache) => cache.match(url.href, { ignoreSearch: true }))
-      .then((hit) => hit || new Response('No test file stored yet. Go back and tap Test E again.', { status: 404 })),
+      .then((hit) => hit || new Response('LAB: the helper script answered, but no test file was stored. Go back and tap Test E again.', { status: 404 })),
   );
 });

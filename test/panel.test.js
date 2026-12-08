@@ -128,16 +128,17 @@ test('update reminder days outside 0-14 are rejected', () => {
   assert.ok($$('.error').some((e) => /0 to 14/.test(e.textContent)));
 });
 
-test('on iPhone the ready view leads with Add to iPhone Calendar', () => {
+test('on iPhone the ready view leads with Share file and explains the steps', () => {
   const doc = new JSDOM('<body></body>').window.document;
   const panel = createPanel(doc, { version: 'test' });
-  let added = 0;
+  let shared = 0;
   panel.showReady({ heading: 'Done', lines: [], skipped: [], notes: [], preview: [], moreCount: 0,
-    onDownload: () => {}, onAddToCalendar: () => (added += 1) });
+    onDownload: () => {}, onShare: () => (shared += 1) });
   const buttons = [...panel.root.querySelectorAll('.actions button')];
-  assert.equal(buttons[0].textContent, 'Add to iPhone Calendar');
+  assert.equal(buttons[0].textContent, 'Share file');
   assert.equal(buttons[0].className, 'primary');
   assert.equal(buttons[1].textContent, 'Download .ics');
+  assert.match(panel.root.querySelector('.actions p').textContent, /Add All/);
   buttons[0].click();
-  assert.equal(added, 1);
+  assert.equal(shared, 1);
 });
