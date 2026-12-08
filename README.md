@@ -21,6 +21,19 @@ Install page: GitHub Pages, served from the `docs/` folder (see "Publishing").
 
 Design documents: Phase 1 Analysis and Design Document (shared separately).
 
+## Getting the file into a calendar
+
+| Device | Method |
+| --- | --- |
+| iPhone / iPad | **Share file** → email it to yourself → open the email in Mail or Safari → tap the attachment → Add All |
+| Android | Download → open the file → import in Google Calendar |
+| Computer | Download → open in Outlook (Open as New) or Apple Calendar, or import in Google Calendar |
+
+Why iPhone needs the email step (tested Dec 8, 2026): Safari only offers "Add All" for a calendar file loaded from a real web address.
+A file made on the phone opens as a download, whether as a blob link, a data link, or served by a service worker (Safari bypasses service workers for this). Downloads go to the Files app, which can't add events to Calendar.
+The Outlook phone app adds attachments to Outlook's calendar, not the iPhone Calendar.
+A one-tap path would need a server holding each agent's schedule, which this project avoids on purpose.
+
 ## Development
 
 Requirements: [Node.js](https://nodejs.org/) 20 or later (LTS recommended).
