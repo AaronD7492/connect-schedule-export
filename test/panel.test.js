@@ -127,3 +127,17 @@ test('update reminder days outside 0-14 are rejected', () => {
   assert.equal(saved.length, 0);
   assert.ok($$('.error').some((e) => /0 to 14/.test(e.textContent)));
 });
+
+test('on iPhone the ready view leads with Add to iPhone Calendar', () => {
+  const doc = new JSDOM('<body></body>').window.document;
+  const panel = createPanel(doc, { version: 'test' });
+  let added = 0;
+  panel.showReady({ heading: 'Done', lines: [], skipped: [], notes: [], preview: [], moreCount: 0,
+    onDownload: () => {}, onAddToCalendar: () => (added += 1) });
+  const buttons = [...panel.root.querySelectorAll('.actions button')];
+  assert.equal(buttons[0].textContent, 'Add to iPhone Calendar');
+  assert.equal(buttons[0].className, 'primary');
+  assert.equal(buttons[1].textContent, 'Download .ics');
+  buttons[0].click();
+  assert.equal(added, 1);
+});

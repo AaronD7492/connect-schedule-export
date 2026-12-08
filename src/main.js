@@ -8,7 +8,7 @@ import { collectSchedule, prepareExport } from './core/collector.js';
 import { summarizeExport, MESSAGES } from './core/summary.js';
 import { createPageReader } from './adapters/pageReader.js';
 import { createWeekNavigator } from './adapters/weekNavigator.js';
-import { downloadText } from './adapters/download.js';
+import { downloadText, isAppleMobile, openInCalendar } from './adapters/download.js';
 import { loadSettings, saveSettings } from './adapters/settings.js';
 import { createPanel } from './ui/panel.js';
 
@@ -98,6 +98,7 @@ export async function run(doc = document) {
         panel.showReady({
           ...summary,
           onDownload: () => downloadText(summary.text, summary.filename, { doc }),
+          onAddToCalendar: isAppleMobile(view) ? () => openInCalendar(summary.text, { doc }) : undefined,
           onSettings: openSettings,
         });
       }

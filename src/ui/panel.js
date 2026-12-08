@@ -133,9 +133,11 @@ export function createPanel(doc, { version, onClose = () => {} }) {
 
     /**
      * @param {{ heading: string, lines: string[], skipped: Array<[string, number]>, notes: string[],
-     *           preview: string[], moreCount: number, onDownload: () => void, onSettings?: () => void }} view
+     *           preview: string[], moreCount: number, onDownload: () => void,
+     *           onAddToCalendar?: () => void, onSettings?: () => void }} view
+     * onAddToCalendar is only passed on iPhone/iPad, where it becomes the main button.
      */
-    showReady({ heading, lines, skipped, notes, preview, moreCount, onDownload, onSettings }) {
+    showReady({ heading, lines, skipped, notes, preview, moreCount, onDownload, onAddToCalendar, onSettings }) {
       const parts = [el('p', '', heading), ...lines.map((line) => el('p', 'muted', line))];
       if (skipped.length) {
         const box = el('div', 'box');
@@ -152,7 +154,11 @@ export function createPanel(doc, { version, onClose = () => {} }) {
         if (moreCount > 0) parts.push(el('p', 'muted', `${moreCount} more`));
       }
       const actions = el('div', 'actions');
-      actions.append(button('Download .ics', 'primary', onDownload));
+      if (onAddToCalendar) {
+        actions.append(button('Add to iPhone Calendar', 'primary', onAddToCalendar), button('Download .ics', 'secondary', onDownload));
+      } else {
+        actions.append(button('Download .ics', 'primary', onDownload));
+      }
       if (onSettings) actions.append(button('Settings', 'link', onSettings));
       parts.push(actions);
       render('Export schedule', null, ...parts);
