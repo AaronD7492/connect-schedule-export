@@ -26,3 +26,10 @@ test('matching ignores case and surrounding spaces', () => {
   const registry = createRegistry();
   assert.equal(registry.isWork('  on queue - in office '), true);
 });
+
+test('Break and Coaching count as work by default', () => {
+  const registry = createRegistry();
+  assert.equal(registry.isWork('Break'), true);
+  assert.equal(registry.isWork('Coaching'), true);
+  assert.equal(registry.isWork('Paid Absent'), false);
+});

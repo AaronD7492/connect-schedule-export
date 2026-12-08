@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildCalendar, escapeText, foldLine } from '../src/core/icsBuilder.js';
+import { buildCalendar, escapeText, foldLine, sequenceFor } from '../src/core/icsBuilder.js';
 
 const meal = {
   id: 'bdcc308b-e1cd-4a16-9a58-a8bfcd87c7f3',
@@ -25,10 +25,13 @@ test('UT-08 sample event matches the design document byte for byte', () => {
       'BEGIN:VEVENT',
       'UID:bdcc308b-e1cd-4a16-9a58-a8bfcd87c7f3@connect-schedule-export',
       'DTSTAMP:20261118T210000Z',
+      'LAST-MODIFIED:20261118T210000Z',
+      'SEQUENCE:463500',
       'DTSTART:20261115T154500Z',
       'DTEND:20261115T161500Z',
       'SUMMARY:Meal',
       'DESCRIPTION:Type: Non-Productive',
+      'CATEGORIES:Work schedule',
       'TRANSP:OPAQUE',
       'BEGIN:VALARM',
       'ACTION:DISPLAY',
@@ -74,4 +77,12 @@ test('UT-11 renamed and excluded types', () => {
 test('zero-length events are never written', () => {
   const zero = { ...meal, endUtc: meal.startUtc };
   assert.equal(buildCalendar([zero], { now }).eventCount, 0);
+});
+
+test('each new export has a higher SEQUENCE so re-imports count as updates', () => {
+  const first = buildCalendar([meal], { now: new Date('2026-12-08T13:00:00Z') }).text;
+  const later = buildCalendar([meal], { now: new Date('2026-12-08T13:05:00Z') }).text;
+  const seq = (text) => Number(/SEQUENCE:(\d+)/.exec(text)[1]);
+  assert.ok(seq(later) > seq(first));
+  assert.equal(sequenceFor(new Date('2026-01-01T00:00:00Z')), 0);
 });
