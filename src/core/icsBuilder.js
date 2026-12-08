@@ -8,6 +8,17 @@ import { typeLabel } from './parser.js';
 
 const CRLF = '\r\n';
 const UID_DOMAIN = 'connect-schedule-export';
+export const CATEGORY = 'Work schedule';
+const SEQUENCE_EPOCH = Date.UTC(2026, 0, 1);
+
+/**
+ * Version number for every event in an export: minutes since Jan 1, 2026.
+ * Each new export has a higher number, which tells calendar apps that
+ * re-imported events with the same UID are newer versions, not new events.
+ */
+export function sequenceFor(now) {
+  return Math.max(0, Math.floor((now.getTime() - SEQUENCE_EPOCH) / 60000));
+}
 const encoder = new TextEncoder();
 
 /** Escape TEXT values: backslash, semicolon, comma, new line. */
@@ -79,6 +90,7 @@ export function buildCalendar(activities, options = {}) {
   const excluded = new Set(excludedNames.map((n) => n.trim().toLowerCase()));
   const minutes = clampMinutes(reminderMinutes);
   const stamp = formatUtc(now);
+  const sequence = sequenceFor(now);
 
   const lines = [
     'BEGIN:VCALENDAR',
@@ -105,10 +117,13 @@ export function buildCalendar(activities, options = {}) {
       'BEGIN:VEVENT',
       `UID:${activity.id}@${UID_DOMAIN}`,
       `DTSTAMP:${stamp}`,
+      `LAST-MODIFIED:${stamp}`,
+      `SEQUENCE:${sequence}`,
       `DTSTART:${formatUtc(activity.startUtc)}`,
       `DTEND:${formatUtc(activity.endUtc)}`,
       `SUMMARY:${escapeText(summary)}`,
       `DESCRIPTION:${escapeText(description)}`,
+      `CATEGORIES:${escapeText(CATEGORY)}`,
       'TRANSP:OPAQUE',
     );
     if (remindersOn) {

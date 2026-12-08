@@ -13,8 +13,8 @@ Install page: GitHub Pages, served from the `docs/` folder (see "Publishing").
 
 1. It reads each activity's screen-reader description and element ID on the Agent Schedule page.
 2. It moves forward week by week until it finds 14 empty days in a row, then returns to the week you started on.
-3. It keeps only the activity types listed in `src/core/registry.js` (On Queue, On Queue - In Office, Meal, Project). Anything else, such as Paid Absent, is treated as time not worked and named in the summary.
-4. It builds an RFC 5545 calendar file with UTC times. Event IDs come from Connect, so re-importing updates events instead of duplicating them.
+3. It keeps the activity types listed in `src/core/registry.js` (On Queue, On Queue - In Office, Meal, Break, Coaching, Project). Anything else, such as Paid Absent, is treated as time not worked and named in the summary. Agents can count other types found on their schedule (e.g. Training) as work in Settings.
+4. It builds an RFC 5545 calendar file with UTC times. Event IDs come from Connect, and each export has a higher SEQUENCE number, so calendar apps can treat a re-import as an update. Every event is in the category "Work schedule" so old entries are easy to find. An imported file can't delete events, so a shift Connect moved or split may leave an old copy behind; see the install page for replacing your schedule.
 5. Settings (saved in your browser): reminders and how many minutes before, all published weeks or this week only, and a calendar name or include/leave-out choice for each activity type.
 
 Design documents: Phase 1 Analysis and Design Document (shared separately).

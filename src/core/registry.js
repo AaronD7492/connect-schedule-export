@@ -16,6 +16,8 @@ export const DEFAULT_WORK_TYPES = Object.freeze([
   { name: 'On Queue' },
   { name: 'On Queue - In Office' },
   { name: 'Meal' },
+  { name: 'Break' },
+  { name: 'Coaching' },
   { name: 'Project' },
 ]);
 

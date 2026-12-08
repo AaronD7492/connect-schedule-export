@@ -141,6 +141,7 @@ export function createPanel(doc, { version, onClose = () => {} }) {
         const box = el('div', 'box');
         box.append(el('strong', '', 'Skipped (not counted as work)'));
         for (const [name, count] of skipped) box.append(el('div', 'muted', `${name} (${count})`));
+        if (onSettings) box.append(el('div', 'muted', 'If any of these are work time, turn them on in Settings.'));
         parts.push(box);
       }
       for (const note of notes) parts.push(el('p', 'muted', note));
@@ -165,10 +166,10 @@ export function createPanel(doc, { version, onClose = () => {} }) {
     },
 
     /**
-     * @param {{ typeNames: string[], settings: object, canSave: boolean,
+     * @param {{ typeNames: string[], otherTypeNames?: string[], settings: object, canSave: boolean,
      *           onSave: (settings: object) => void, onBack: () => void }} options
      */
-    showSettings({ typeNames, settings, canSave, onSave, onBack }) {
+    showSettings({ typeNames, otherTypeNames = [], settings, canSave, onSave, onBack }) {
       const parts = [];
 
       // Reminders
@@ -227,12 +228,13 @@ export function createPanel(doc, { version, onClose = () => {} }) {
       // Event names
       parts.push(el('h3', '', 'Event names'), el('p', 'muted', 'Untick a type to leave it out. Leave a name blank to keep the Connect name.'));
       const excluded = new Set(settings.excludedNames.map((n) => n.toLowerCase()));
-      const typeInputs = typeNames.map((name) => {
+      const extra = new Set(settings.extraWorkTypes.map((n) => n.toLowerCase()));
+      const typeRow = (name, checked, checkboxLabel) => {
         const row = el('div', 'type-row');
         const include = el('input');
         include.type = 'checkbox';
-        include.checked = !excluded.has(name.toLowerCase());
-        include.setAttribute('aria-label', `Include ${name}`);
+        include.checked = checked;
+        include.setAttribute('aria-label', `${checkboxLabel} ${name}`);
         const label = el('span', '', name);
         const rename = el('input');
         rename.type = 'text';
@@ -243,7 +245,17 @@ export function createPanel(doc, { version, onClose = () => {} }) {
         row.append(include, label, rename);
         parts.push(row);
         return { name, include, rename };
-      });
+      };
+      const typeInputs = typeNames.map((name) => typeRow(name, !excluded.has(name.toLowerCase()), 'Include'));
+
+      let otherInputs = [];
+      if (otherTypeNames.length) {
+        parts.push(
+          el('h3', '', 'Other types on your schedule'),
+          el('p', 'muted', 'These are left out unless you tick them. Tick any that are work time (not absences).'),
+        );
+        otherInputs = otherTypeNames.map((name) => typeRow(name, extra.has(name.toLowerCase()), 'Count as work:'));
+      }
 
       if (!canSave) parts.push(el('p', 'muted', 'This browser blocks saving, so these settings apply to this export only.'));
 
@@ -259,15 +271,21 @@ export function createPanel(doc, { version, onClose = () => {} }) {
           minutesError.textContent = '';
           const renames = {};
           const excludedNames = [];
+          const extraWorkTypes = [];
           for (const { name, include, rename } of typeInputs) {
             if (rename.value.trim()) renames[name] = rename.value.trim();
             if (!include.checked) excludedNames.push(name);
+          }
+          for (const { name, include, rename } of otherInputs) {
+            if (rename.value.trim()) renames[name] = rename.value.trim();
+            if (include.checked) extraWorkTypes.push(name);
           }
           onSave({
             remindersOn: reminders.checked,
             reminderMinutes: reminders.checked ? value : settings.reminderMinutes,
             renames,
             excludedNames,
+            extraWorkTypes,
             scope: scopeInputs.find((input) => input.checked)?.value ?? 'all',
           });
         }),

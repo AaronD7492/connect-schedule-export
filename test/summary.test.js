@@ -88,3 +88,16 @@ test('time and date formatting', () => {
   assert.equal(clockTime(t(17, 30)), '5:30 PM');
   assert.equal(shortDate(t(9, 0)), 'Sun Nov 15');
 });
+
+test('a type the agent counts as work is exported once the registry is extended', () => {
+  const week = structuredClone(fixtureWeek);
+  // Turn the Nov 16 meal into an unknown "Training" activity.
+  const record = week.days[1].records.find((r) => r.description.includes('Activity Meal'));
+  record.description = record.description.replace('Activity Meal', 'Activity Training');
+  const settings = normalizeSettings({ extraWorkTypes: ['Training'] });
+  const without = summarizeExport(result([week]), registry, settings, { now });
+  assert.deepEqual(without.skipped, [['Training', 1]]);
+  const withTraining = summarizeExport(result([week]), registry.extend([{ name: 'Training' }]), settings, { now });
+  assert.deepEqual(withTraining.skipped, []);
+  assert.ok(withTraining.text.includes('SUMMARY:Training'));
+});

@@ -11,6 +11,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   reminderMinutes: 15,
   renames: Object.freeze({}),
   excludedNames: Object.freeze([]),
+  extraWorkTypes: Object.freeze([]),
   scope: 'all',
 });
 
@@ -31,6 +32,9 @@ export function normalizeSettings(raw) {
     renames,
     excludedNames: Array.isArray(value.excludedNames)
       ? value.excludedNames.filter((n) => typeof n === 'string' && n.trim())
+      : [],
+    extraWorkTypes: Array.isArray(value.extraWorkTypes)
+      ? [...new Set(value.extraWorkTypes.filter((n) => typeof n === 'string' && n.trim()).map((n) => n.trim()))]
       : [],
     scope: SCOPES.includes(value.scope) ? value.scope : 'all',
   };

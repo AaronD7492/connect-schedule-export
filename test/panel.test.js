@@ -6,12 +6,12 @@ import { normalizeSettings } from '../src/adapters/settings.js';
 
 const TYPES = ['On Queue', 'On Queue - In Office', 'Meal', 'Project'];
 
-function openSettings(settings = normalizeSettings({})) {
+function openSettings(settings = normalizeSettings({}), otherTypeNames = []) {
   const doc = new JSDOM('<body></body>').window.document;
   const panel = createPanel(doc, { version: 'test' });
   const saved = [];
   let backs = 0;
-  panel.showSettings({ typeNames: TYPES, settings, canSave: true, onSave: (s) => saved.push(s), onBack: () => (backs += 1) });
+  panel.showSettings({ typeNames: TYPES, otherTypeNames, settings, canSave: true, onSave: (s) => saved.push(s), onBack: () => (backs += 1) });
   const $ = (sel) => panel.root.querySelector(sel);
   const $$ = (sel) => [...panel.root.querySelectorAll(sel)];
   const save = () => $$('button').find((b) => b.textContent === 'Save').click();
@@ -41,7 +41,7 @@ test('saving collects reminders, scope, renames and exclusions', () => {
   rows[2].querySelector('input[type=checkbox]').checked = false;
   save();
   assert.deepEqual(saved, [
-    { remindersOn: true, reminderMinutes: 20, renames: { 'On Queue': 'Work' }, excludedNames: ['Meal'], scope: 'current' },
+    { remindersOn: true, reminderMinutes: 20, renames: { 'On Queue': 'Work' }, excludedNames: ['Meal'], extraWorkTypes: [], scope: 'current' },
   ]);
 });
 
@@ -81,4 +81,24 @@ test('ready view has Download and Settings; names come from page text safely', (
   assert.equal(downloads, 1);
   assert.equal(settings, 1);
   assert.equal(panel.root.querySelector('img'), null); // rendered as text, not HTML
+});
+
+test('other types found on the schedule can be counted as work and renamed', () => {
+  const { $$, save, saved } = openSettings(normalizeSettings({ extraWorkTypes: ['Training'] }), ['Training', 'Paid Absent']);
+  assert.ok($$('h3').some((h) => h.textContent === 'Other types on your schedule'));
+  const rows = $$('.type-row');
+  assert.equal(rows.length, 6);
+  const training = rows.find((r) => r.textContent.includes('Training'));
+  const absent = rows.find((r) => r.textContent.includes('Paid Absent'));
+  assert.equal(training.querySelector('input[type=checkbox]').checked, true); // remembered
+  assert.equal(absent.querySelector('input[type=checkbox]').checked, false); // off by default
+  training.querySelector('input[type=text]').value = 'Team training';
+  save();
+  assert.deepEqual(saved[0].extraWorkTypes, ['Training']);
+  assert.equal(saved[0].renames.Training, 'Team training');
+});
+
+test('no other-types section when every type is already on the list', () => {
+  const { $$ } = openSettings();
+  assert.ok(!$$('h3').some((h) => h.textContent === 'Other types on your schedule'));
 });

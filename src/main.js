@@ -4,7 +4,7 @@
  */
 
 import { createRegistry } from './core/registry.js';
-import { collectSchedule } from './core/collector.js';
+import { collectSchedule, prepareExport } from './core/collector.js';
 import { summarizeExport, MESSAGES } from './core/summary.js';
 import { createPageReader } from './adapters/pageReader.js';
 import { createWeekNavigator } from './adapters/weekNavigator.js';
@@ -46,7 +46,9 @@ export async function run(doc = document) {
     }
 
     let { settings, persisted } = loadSettings();
-    const registry = createRegistry();
+    const baseRegistry = createRegistry();
+    // The agent can count extra types found on their schedule (e.g. Training) as work.
+    const registryFor = (s) => baseRegistry.extend(s.extraWorkTypes.map((name) => ({ name })));
     const navigator = createWeekNavigator(reader);
     const readAllWeeks = settings.scope !== 'current';
 
@@ -65,11 +67,15 @@ export async function run(doc = document) {
       return;
     }
 
-    const typeNames = registry.entries().map((entry) => entry.name);
+    const typeNames = baseRegistry.entries().map((entry) => entry.name);
+    // Types on this schedule that aren't on the built-in list, plus any the agent already turned on.
+    const foundTypes = [...prepareExport(result.weeks, baseRegistry).skipped.keys()];
+    const otherTypeNames = () => [...new Set([...foundTypes, ...settings.extraWorkTypes])];
 
     const openSettings = () =>
       panel.showSettings({
         typeNames,
+        otherTypeNames: otherTypeNames(),
         settings,
         canSave: persisted,
         onBack: showSummary,
@@ -81,7 +87,7 @@ export async function run(doc = document) {
       });
 
     function showSummary() {
-      const summary = summarizeExport(result, registry, settings, { persisted, readAllWeeks });
+      const summary = summarizeExport(result, registryFor(settings), settings, { persisted, readAllWeeks });
       if (summary.status === 'layout-changed') {
         panel.showMessage("Can't read the schedule", summary.message);
       } else if (summary.status === 'nothing') {
