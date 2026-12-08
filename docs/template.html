@@ -9,6 +9,7 @@
   main { max-width: 680px; margin: 0 auto; padding: 24px 20px 48px; }
   h1 { font-size: 26px; margin: 0 0 8px; }
   h2 { font-size: 20px; margin: 32px 0 8px; }
+  h3 { font-size: 17px; margin: 20px 0 4px; }
   .card { background: #fff; border-radius: 12px; padding: 16px 20px; box-shadow: 0 1px 4px rgba(0,0,0,.08); margin: 16px 0; }
   .bookmarklet { display: inline-block; padding: 12px 20px; background: #0972d3; color: #fff; border-radius: 10px; text-decoration: none; font-weight: 600; cursor: grab; }
   button { min-height: 48px; padding: 0 20px; border-radius: 10px; border: 1px solid #0972d3; background: #fff; color: #0972d3; font-size: 17px; font-weight: 600; cursor: pointer; }
@@ -57,7 +58,30 @@
       <li>Press Ctrl+D to bookmark this page. Name it <code>{{BOOKMARK_NAME}}</code> and save it to the favorites bar.</li>
       <li>Right-click the new favorite, choose <strong>Edit</strong>, and replace the URL with the copied code.</li>
     </ol>
-    <p class="muted">Then open your Agent Schedule page and click the bookmark. Open the downloaded file with Outlook or Apple Calendar, or import it in Google Calendar under Settings &rarr; Import &amp; export.</p>
+    <p class="muted">Then open your Agent Schedule page and click the bookmark. For Outlook on Windows, follow the Outlook steps below. Apple Calendar can open the file directly; for Google Calendar, use Settings &rarr; Import &amp; export.</p>
+  </div>
+
+  <h2>Updating your schedule</h2>
+  <div class="card">
+    <p>When your schedule changes, run the bookmark again to get a new file. How you add it depends on your calendar app.</p>
+
+    <h3>iPhone Calendar</h3>
+    <p>Open the new file and tap <strong>Add All</strong>, as before. Your phone recognizes shifts it already has and only adds the new ones.</p>
+    <p class="muted">A file can add shifts but can't remove them. If a shift was cancelled or moved, delete the old one in Calendar.</p>
+
+    <h3>Outlook on Windows (classic)</h3>
+    <p>Outlook adds a second copy of every shift if you drag the file in or choose Import. Keep your shifts in their own calendar instead:</p>
+    <ol>
+      <li><strong>First time:</strong> double-click the downloaded file and choose <strong>Open as New</strong>. A <em>Work schedule</em> calendar appears under your calendars.</li>
+      <li><strong>Each update:</strong> right-click <em>Work schedule</em> &rarr; <strong>Delete Calendar</strong>, then double-click the new file and choose <strong>Open as New</strong> again.</li>
+    </ol>
+    <p class="muted">Classic Outlook ignores the tool's reminders. Use Outlook's own reminder settings, or the Outlook app on your phone, which keeps them.</p>
+
+    <h3>Google Calendar</h3>
+    <ol>
+      <li><strong>First time:</strong> on calendar.google.com, create a new calendar called <em>Work schedule</em> (Settings &rarr; Add calendar &rarr; Create new calendar), then import the file into it (Settings &rarr; Import &amp; export).</li>
+      <li><strong>Each update:</strong> delete the <em>Work schedule</em> calendar (Settings &rarr; the calendar &rarr; Remove calendar), create it again and import the new file.</li>
+    </ol>
   </div>
 
   <h2>Diagnostics</h2>
