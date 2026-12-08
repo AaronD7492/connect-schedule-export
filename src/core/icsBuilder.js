@@ -62,6 +62,68 @@ function clampMinutes(value) {
   return Math.min(1440, Math.max(0, n));
 }
 
+const pad2 = (n) => String(n).padStart(2, '0');
+const DAY_MS = 86400000;
+
+/** {year, month, day} -> 20261212 */
+export function formatDate({ year, month, day }) {
+  return `${year}${pad2(month)}${pad2(day)}`;
+}
+
+/** The day after a {year, month, day} date. */
+function nextDay({ year, month, day }) {
+  const d = new Date(Date.UTC(year, month - 1, day) + DAY_MS);
+  return { year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: d.getUTCDate() };
+}
+
+/**
+ * Alert time for the all-day update reminder: 9:00 AM, `days` days before the day.
+ * All-day events start at midnight, so 3 days before at 9 AM is -P2DT15H.
+ */
+export function updateReminderTrigger(days) {
+  const n = Math.min(14, Math.max(0, Math.round(Number(days) || 0)));
+  return n === 0 ? 'PT9H' : `-P${n - 1}DT15H`;
+}
+
+export const UPDATE_REMINDER_SUMMARY = 'Update your work schedule';
+
+/**
+ * Lines for the all-day "Update your work schedule" event on the last exported day.
+ * Its UID depends only on the date, so re-importing the same schedule doesn't add it twice.
+ *
+ * @param {{ date: {year:number, month:number, day:number}, alertDays: number, url?: string, label: string }} reminder
+ */
+function updateReminderLines(reminder, stamp, sequence) {
+  const date = formatDate(reminder.date);
+  let description =
+    `Your exported work schedule ends on ${reminder.label}. ` +
+    'Open your Agent Schedule page and run Export schedule to get the newest version.';
+  if (reminder.url) description += `\n${reminder.url}`;
+  const lines = [
+    'BEGIN:VEVENT',
+    `UID:schedule-update-${date}@${UID_DOMAIN}`,
+    `DTSTAMP:${stamp}`,
+    `LAST-MODIFIED:${stamp}`,
+    `SEQUENCE:${sequence}`,
+    `DTSTART;VALUE=DATE:${date}`,
+    `DTEND;VALUE=DATE:${formatDate(nextDay(reminder.date))}`,
+    `SUMMARY:${escapeText(UPDATE_REMINDER_SUMMARY)}`,
+    `DESCRIPTION:${escapeText(description)}`,
+  ];
+  if (reminder.url) lines.push(`URL:${reminder.url}`);
+  lines.push(
+    `CATEGORIES:${escapeText(CATEGORY)}`,
+    'TRANSP:TRANSPARENT',
+    'BEGIN:VALARM',
+    'ACTION:DISPLAY',
+    `DESCRIPTION:${escapeText(UPDATE_REMINDER_SUMMARY)}`,
+    `TRIGGER:${updateReminderTrigger(reminder.alertDays)}`,
+    'END:VALARM',
+    'END:VEVENT',
+  );
+  return lines;
+}
+
 /** The calendar title for an activity, after any user rename. */
 export function summaryFor(activity, renames = {}) {
   const renamed = renames[activity.name];
@@ -73,7 +135,8 @@ export function summaryFor(activity, renames = {}) {
  * @param {{
  *   remindersOn?: boolean, reminderMinutes?: number,
  *   renames?: Record<string, string>, excludedNames?: string[],
- *   now?: Date, calendarName?: string
+ *   now?: Date, calendarName?: string,
+ *   updateReminder?: { date: {year:number, month:number, day:number}, alertDays: number, url?: string, label: string } | null
  * }} [options]
  * @returns {{ text: string, eventCount: number }}
  */
@@ -85,6 +148,7 @@ export function buildCalendar(activities, options = {}) {
     excludedNames = [],
     now = new Date(),
     calendarName = 'Work schedule',
+    updateReminder = null,
   } = options;
 
   const excluded = new Set(excludedNames.map((n) => n.trim().toLowerCase()));
@@ -138,6 +202,8 @@ export function buildCalendar(activities, options = {}) {
     lines.push('END:VEVENT');
     eventCount += 1;
   }
+
+  if (updateReminder && eventCount > 0) lines.push(...updateReminderLines(updateReminder, stamp, sequence));
 
   lines.push('END:VCALENDAR');
   return { text: lines.map(foldLine).join(CRLF) + CRLF, eventCount };

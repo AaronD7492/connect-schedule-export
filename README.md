@@ -16,9 +16,23 @@ Install page: GitHub Pages, served from the `docs/` folder (see "Publishing").
 3. It keeps the activity types listed in `src/core/registry.js` (On Queue, On Queue - In Office, Meal, Break, Coaching, Project). Anything else, such as Paid Absent, is treated as time not worked and named in the summary. Agents can count other types found on their schedule (e.g. Training) as work in Settings.
 4. It builds an RFC 5545 calendar file with UTC times. Event IDs come from Connect, and each export has a higher SEQUENCE number, so calendar apps can treat a re-import as an update. Every event is in the category "Work schedule" so old entries are easy to find. An imported file can't delete events, so a shift Connect moved or split may leave an old copy behind; see the install page for replacing your schedule.
    Tested re-import behaviour: iPhone Calendar matches events by UID and only adds new ones. Classic Outlook on Windows adds copies on every import (it only uses UIDs for meetings and recurring appointments), so the install page recommends "Open as New" into a separate calendar that is deleted and reopened on each update. Classic Outlook also ignores VALARM reminders; the Outlook phone app keeps them.
-5. Settings (saved in your browser): reminders and how many minutes before, all published weeks or this week only, and a calendar name or include/leave-out choice for each activity type.
+5. By default it adds an all-day "Update your work schedule" event on the last exported day, with an alert at 9:00 AM a set number of days before (3 by default) and a link back to the agent's own schedule page (read at run time, never stored in the code). It can be turned off or adjusted in Settings.
+6. Settings (saved in your browser): reminders and how many minutes before, all published weeks or this week only, and a calendar name or include/leave-out choice for each activity type.
 
 Design documents: Phase 1 Analysis and Design Document (shared separately).
+
+## Getting the file into a calendar
+
+| Device | Method |
+| --- | --- |
+| iPhone / iPad | **Share file** → email it to yourself → open the email in Mail or Safari → tap the attachment → Add All |
+| Android | Download → open the file → import in Google Calendar |
+| Computer | Download → open in Outlook (Open as New) or Apple Calendar, or import in Google Calendar |
+
+Why iPhone needs the email step (tested Dec 8, 2026): Safari only offers "Add All" for a calendar file loaded from a real web address.
+A file made on the phone opens as a download, whether as a blob link, a data link, or served by a service worker (Safari bypasses service workers for this). Downloads go to the Files app, which can't add events to Calendar.
+The Outlook phone app adds attachments to Outlook's calendar, not the iPhone Calendar.
+A one-tap path would need a server holding each agent's schedule, which this project avoids on purpose.
 
 ## Development
 

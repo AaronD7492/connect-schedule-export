@@ -21,7 +21,7 @@ function openSettings(settings = normalizeSettings({}), otherTypeNames = []) {
 test('settings screen shows current values, minutes disabled while reminders are off', () => {
   const { $, $$ } = openSettings();
   assert.equal($('h2').textContent, 'Settings');
-  assert.equal($('input[role=switch]').checked, false);
+  assert.equal($$('input[role=switch]')[0].checked, false);
   assert.equal($('input[type=number]').disabled, true);
   assert.equal($('input[type=number]').value, '15');
   assert.equal($$('input[type=radio]').find((r) => r.checked).value, 'all');
@@ -30,7 +30,7 @@ test('settings screen shows current values, minutes disabled while reminders are
 
 test('saving collects reminders, scope, renames and exclusions', () => {
   const { $, $$, save, saved } = openSettings();
-  const toggle = $('input[role=switch]');
+  const toggle = $$('input[role=switch]')[0];
   toggle.checked = true;
   toggle.dispatchEvent(new toggle.ownerDocument.defaultView.Event('change'));
   assert.equal($('input[type=number]').disabled, false);
@@ -41,7 +41,7 @@ test('saving collects reminders, scope, renames and exclusions', () => {
   rows[2].querySelector('input[type=checkbox]').checked = false;
   save();
   assert.deepEqual(saved, [
-    { remindersOn: true, reminderMinutes: 20, renames: { 'On Queue': 'Work' }, excludedNames: ['Meal'], extraWorkTypes: [], scope: 'current' },
+    { remindersOn: true, reminderMinutes: 20, renames: { 'On Queue': 'Work' }, excludedNames: ['Meal'], extraWorkTypes: [], updateReminderOn: true, updateReminderDays: 3, scope: 'current' },
   ]);
 });
 
@@ -101,4 +101,44 @@ test('other types found on the schedule can be counted as work and renamed', () 
 test('no other-types section when every type is already on the list', () => {
   const { $$ } = openSettings();
   assert.ok(!$$('h3').some((h) => h.textContent === 'Other types on your schedule'));
+});
+
+test('update reminder can be turned off or given a different number of days', () => {
+  const { $$, save, saved } = openSettings();
+  const [, updateSwitch] = $$('input[role=switch]');
+  const daysInput = $$('input[type=number]')[1];
+  assert.equal(updateSwitch.checked, true);
+  assert.equal(daysInput.value, '3');
+  daysInput.value = '7';
+  save();
+  assert.equal(saved[0].updateReminderOn, true);
+  assert.equal(saved[0].updateReminderDays, 7);
+  updateSwitch.checked = false;
+  updateSwitch.dispatchEvent(new updateSwitch.ownerDocument.defaultView.Event('change'));
+  assert.equal(daysInput.disabled, true);
+  save();
+  assert.equal(saved[1].updateReminderOn, false);
+});
+
+test('update reminder days outside 0-14 are rejected', () => {
+  const { $$, save, saved } = openSettings();
+  $$('input[type=number]')[1].value = '30';
+  save();
+  assert.equal(saved.length, 0);
+  assert.ok($$('.error').some((e) => /0 to 14/.test(e.textContent)));
+});
+
+test('on iPhone the ready view leads with Share file and explains the steps', () => {
+  const doc = new JSDOM('<body></body>').window.document;
+  const panel = createPanel(doc, { version: 'test' });
+  let shared = 0;
+  panel.showReady({ heading: 'Done', lines: [], skipped: [], notes: [], preview: [], moreCount: 0,
+    onDownload: () => {}, onShare: () => (shared += 1) });
+  const buttons = [...panel.root.querySelectorAll('.actions button')];
+  assert.equal(buttons[0].textContent, 'Share file');
+  assert.equal(buttons[0].className, 'primary');
+  assert.equal(buttons[1].textContent, 'Download .ics');
+  assert.match(panel.root.querySelector('.actions p').textContent, /Add All/);
+  buttons[0].click();
+  assert.equal(shared, 1);
 });

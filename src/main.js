@@ -8,7 +8,7 @@ import { collectSchedule, prepareExport } from './core/collector.js';
 import { summarizeExport, MESSAGES } from './core/summary.js';
 import { createPageReader } from './adapters/pageReader.js';
 import { createWeekNavigator } from './adapters/weekNavigator.js';
-import { downloadText } from './adapters/download.js';
+import { downloadText, isAppleMobile, canShareFile, shareFile } from './adapters/download.js';
 import { loadSettings, saveSettings } from './adapters/settings.js';
 import { createPanel } from './ui/panel.js';
 
@@ -46,6 +46,8 @@ export async function run(doc = document) {
     }
 
     let { settings, persisted } = loadSettings();
+    // The agent's own schedule page, for the update reminder. Read at run time; never stored in the code.
+    const scheduleUrl = /^https?:$/.test(view.location?.protocol ?? '') ? `${view.location.origin}${view.location.pathname}` : '';
     const baseRegistry = createRegistry();
     // The agent can count extra types found on their schedule (e.g. Training) as work.
     const registryFor = (s) => baseRegistry.extend(s.extraWorkTypes.map((name) => ({ name })));
@@ -87,7 +89,7 @@ export async function run(doc = document) {
       });
 
     function showSummary() {
-      const summary = summarizeExport(result, registryFor(settings), settings, { persisted, readAllWeeks });
+      const summary = summarizeExport(result, registryFor(settings), settings, { persisted, readAllWeeks, scheduleUrl });
       if (summary.status === 'layout-changed') {
         panel.showMessage("Can't read the schedule", summary.message);
       } else if (summary.status === 'nothing') {
@@ -96,6 +98,7 @@ export async function run(doc = document) {
         panel.showReady({
           ...summary,
           onDownload: () => downloadText(summary.text, summary.filename, { doc }),
+          onShare: isAppleMobile(view) && canShareFile(view) ? () => shareFile(summary.text, summary.filename, { doc }) : undefined,
           onSettings: openSettings,
         });
       }

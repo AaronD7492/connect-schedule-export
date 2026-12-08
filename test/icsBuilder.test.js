@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildCalendar, escapeText, foldLine, sequenceFor } from '../src/core/icsBuilder.js';
+import { buildCalendar, escapeText, foldLine, sequenceFor, updateReminderTrigger } from '../src/core/icsBuilder.js';
 
 const meal = {
   id: 'bdcc308b-e1cd-4a16-9a58-a8bfcd87c7f3',
@@ -85,4 +85,16 @@ test('each new export has a higher SEQUENCE so re-imports count as updates', () 
   const seq = (text) => Number(/SEQUENCE:(\d+)/.exec(text)[1]);
   assert.ok(seq(later) > seq(first));
   assert.equal(sequenceFor(new Date('2026-01-01T00:00:00Z')), 0);
+});
+
+test('update reminder alert is 9:00 AM the chosen number of days before', () => {
+  assert.equal(updateReminderTrigger(0), 'PT9H');
+  assert.equal(updateReminderTrigger(1), '-P0DT15H');
+  assert.equal(updateReminderTrigger(3), '-P2DT15H');
+  assert.equal(updateReminderTrigger(14), '-P13DT15H');
+});
+
+test('update reminder crosses month and year ends correctly', () => {
+  const { text } = buildCalendar([meal], { now, updateReminder: { date: { year: 2026, month: 12, day: 31 }, alertDays: 3, label: 'Thu Dec 31' } });
+  assert.match(text, /DTSTART;VALUE=DATE:20261231\r\nDTEND;VALUE=DATE:20270101/);
 });

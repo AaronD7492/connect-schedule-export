@@ -133,9 +133,11 @@ export function createPanel(doc, { version, onClose = () => {} }) {
 
     /**
      * @param {{ heading: string, lines: string[], skipped: Array<[string, number]>, notes: string[],
-     *           preview: string[], moreCount: number, onDownload: () => void, onSettings?: () => void }} view
+     *           preview: string[], moreCount: number, onDownload: () => void,
+     *           onShare?: () => void, onSettings?: () => void }} view
+     * onShare is only passed on iPhone/iPad, where it becomes the main button.
      */
-    showReady({ heading, lines, skipped, notes, preview, moreCount, onDownload, onSettings }) {
+    showReady({ heading, lines, skipped, notes, preview, moreCount, onDownload, onShare, onSettings }) {
       const parts = [el('p', '', heading), ...lines.map((line) => el('p', 'muted', line))];
       if (skipped.length) {
         const box = el('div', 'box');
@@ -152,7 +154,15 @@ export function createPanel(doc, { version, onClose = () => {} }) {
         if (moreCount > 0) parts.push(el('p', 'muted', `${moreCount} more`));
       }
       const actions = el('div', 'actions');
-      actions.append(button('Download .ics', 'primary', onDownload));
+      if (onShare) {
+        actions.append(
+          button('Share file', 'primary', onShare),
+          el('p', 'muted', 'Choose your email app and send the file to yourself. Open the email on this phone, tap the attachment, then Add All.'),
+          button('Download .ics', 'secondary', onDownload),
+        );
+      } else {
+        actions.append(button('Download .ics', 'primary', onDownload));
+      }
       if (onSettings) actions.append(button('Settings', 'link', onSettings));
       parts.push(actions);
       render('Export schedule', null, ...parts);
@@ -205,6 +215,40 @@ export function createPanel(doc, { version, onClose = () => {} }) {
       minutesError.setAttribute('role', 'alert');
       const reminderNote = el('p', 'muted', 'Works in iPhone Calendar and the Outlook phone app. Classic Outlook on Windows ignores these reminders.');
       parts.push(reminderRow, minutesRow, minutesError, reminderNote);
+
+      // Update reminder
+      parts.push(el('h3', '', 'Update reminder'));
+      const updateId = uid('update');
+      const updateRow = el('div', 'row');
+      const updateLabel = el('label', '', 'Add an "Update your work schedule" event on the last day');
+      updateLabel.htmlFor = updateId;
+      const updateOn = el('input');
+      updateOn.type = 'checkbox';
+      updateOn.id = updateId;
+      updateOn.setAttribute('role', 'switch');
+      updateOn.checked = settings.updateReminderOn;
+      updateRow.append(updateLabel, updateOn);
+
+      const daysId = uid('days');
+      const daysRow = el('div', 'row');
+      const daysLabel = el('label', 'muted', 'Alert days before (0 = that morning)');
+      daysLabel.htmlFor = daysId;
+      const days = el('input');
+      days.type = 'number';
+      days.id = daysId;
+      days.min = '0';
+      days.max = '14';
+      days.step = '1';
+      days.inputMode = 'numeric';
+      days.value = String(settings.updateReminderDays);
+      days.disabled = !settings.updateReminderOn;
+      updateOn.addEventListener('change', () => {
+        days.disabled = !updateOn.checked;
+      });
+      daysRow.append(daysLabel, days);
+      const daysError = el('p', 'error');
+      daysError.setAttribute('role', 'alert');
+      parts.push(updateRow, daysRow, daysError);
 
       // Weeks to export
       parts.push(el('h3', '', 'Weeks to export'));
@@ -270,6 +314,13 @@ export function createPanel(doc, { version, onClose = () => {} }) {
             return;
           }
           minutesError.textContent = '';
+          const dayValue = Number(days.value);
+          if (updateOn.checked && (!Number.isInteger(dayValue) || dayValue < 0 || dayValue > 14)) {
+            daysError.textContent = 'Enter whole days from 0 to 14.';
+            days.focus();
+            return;
+          }
+          daysError.textContent = '';
           const renames = {};
           const excludedNames = [];
           const extraWorkTypes = [];
@@ -287,6 +338,8 @@ export function createPanel(doc, { version, onClose = () => {} }) {
             renames,
             excludedNames,
             extraWorkTypes,
+            updateReminderOn: updateOn.checked,
+            updateReminderDays: updateOn.checked ? dayValue : settings.updateReminderDays,
             scope: scopeInputs.find((input) => input.checked)?.value ?? 'all',
           });
         }),

@@ -19,7 +19,7 @@
  */
 
 import { build } from 'esbuild';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
@@ -89,6 +89,15 @@ const page = template
   .replaceAll('{{TITLE_SUFFIX}}', isDev ? ' (dev)' : '')
   .replaceAll('{{CHANNEL_BANNER}}', banner);
 await writeFile(path.join(outDir, 'index.html'), page);
+
+// Copy the other files in docs/ (test pages, sample files) next to index.html.
+const docsDir = path.join(root, 'docs');
+if (path.resolve(outDir) !== docsDir) {
+  for (const name of await readdir(docsDir)) {
+    if (name === 'template.html' || name === 'index.html') continue;
+    await copyFile(path.join(docsDir, name), path.join(outDir, name));
+  }
+}
 
 const kb = (n) => `${(n / 1024).toFixed(1)} KB`;
 console.log(`Channel:     ${channel} (v${version})`);
